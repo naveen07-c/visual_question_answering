@@ -1,0 +1,81 @@
+Root & Configuration Files
+
+    README.md: Project overview, architecture summary, setup instructions, and commands to reproduce the benchmark.
+
+    pyproject.toml: Package metadata, build system configuration, and tool/linter settings.
+
+    requirements.txt: Pinned Python dependencies for vision models, VLM inference, calibration, and evaluation.
+
+    .env.example: Template for required API keys (e.g., Gemini, LLM endpoints) and local model paths.
+
+    .gitignore: Rules to exclude raw video files, cached weights, .env, and temporary outputs from Git.
+
+    configs/default.yaml: Global model names, frame sampling rates, and inference hyperparameters.
+
+    configs/datasets.yaml: File paths, clip durations, and split definitions for Chennai and IITH datasets.
+
+    configs/thresholds.yaml: Confidence cutoff (τ) and uncertainty routing rules for human-in-the-loop escalation.
+
+Data Directory
+
+    data/annotations/qa_benchmark.json: Ground-truth question-answer pairs categorized by counting, timing, plates, scene, and reasoning.
+
+    data/raw/chennai_clips/ & data/raw/iith_accidents/: Storage folders for raw evaluation video clips.
+
+    data/processed/structured_facts/: Cached JSON outputs from Stage 1 perception so reasoning can run without re-processing pixels.
+
+Source Code (src/)
+
+    Perception (src/perception/)
+
+        frame_sampler.py: Extracts keyframes or adaptive temporal windows from raw video clips.
+
+        detector_tracker.py: Runs lightweight object detection and multi-object tracking to log trajectories and counts.
+
+        ocr_plates.py: Crops vehicle plate regions and extracts license plate text candidates with OCR confidence scores.
+
+        fact_extractor.py: Combines detections, tracks, timestamps, and OCR outputs into a unified structured facts JSON schema.
+
+    Reasoning (src/reasoning/)
+
+        fact_synthesizer.py: Normalizes, filters, and formats raw perception JSON into clean symbolic context for the reasoner.
+
+        prompts.py: Stores system and task-specific prompt templates instructing the LLM to reason strictly from provided facts.
+
+        reasoner_llm.py: Queries the strong reasoning model using structured facts and returns answers with supporting evidence citations.
+
+    Calibration & Routing (src/calibration/)
+
+        confidence_scorer.py: Computes calibrated confidence scores from perception quality, OCR certainty, and reasoning consistency.
+
+        hitl_router.py: Flags temporal windows falling below threshold τ and calculates exact human review timestamps.
+
+    Baselines (src/baselines/)
+
+        raw_gemini.py: Evaluates Gemini directly on raw video clips end-to-end without intermediate structured facts.
+
+        standalone_small_vlm.py: Evaluates the small VLM alone on both perception and reasoning over raw video.
+
+    Evaluation (src/evaluation/)
+
+        accuracy_metrics.py: Computes accuracy broken down by question category (counting, timing, plates, scene, reasoning).
+
+        calibration_metrics.py: Calculates Expected Calibration Error (ECE) and checks whether flagged windows match actual failure points.
+
+        review_efficiency.py: Measures total minutes of flagged footage a human must watch compared against full video duration.
+
+Scripts, Notebooks & Tests
+
+    scripts/run_perception.py: CLI entrypoint to batch-process raw videos into structured facts JSON files.
+
+    scripts/run_pipeline.py: CLI entrypoint to run the full perception → reasoning → uncertainty routing pipeline.
+
+    scripts/run_baselines.py: CLI entrypoint to execute both baseline models across the QA benchmark.
+
+    scripts/evaluate_all.py: Aggregates outputs from all three setups and generates comparison tables and calibration plots.
+
+    notebooks/error_analysis.ipynb: Interactive notebook for inspecting failure cases, threshold trade-offs, and false-positive flags.
+
+    tests/test_fact_schema.py: Unit tests validating that perception outputs adhere to the expected JSON schema.
+
+    tests/test_router.py: Unit tests verifying confidence thresholding and temporal window merging in the HITL router.
